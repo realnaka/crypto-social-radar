@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/og-image.jpg" alt="Crypto Social Radar — Twitter + News + Binance Daily Token Heat Monitor" width="100%" />
+
 # 📡 Crypto Social Radar
 
 **加密代币社交热度雷达 · 5 分钟搭好你的 24/7 自动监控**
@@ -10,6 +12,7 @@
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
 [![Platform: macOS / Linux / Docker](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Docker-lightgrey.svg)]()
 [![Skill: Cursor / Claude Code](https://img.shields.io/badge/Skill-Cursor%20%7C%20Claude%20Code-purple.svg)]()
+[![GitHub stars](https://img.shields.io/github/stars/realnaka/crypto-social-radar?style=social)](https://github.com/realnaka/crypto-social-radar)
 
 </div>
 

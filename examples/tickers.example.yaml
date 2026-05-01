@@ -1,0 +1,59 @@
+# crypto-social-radar 监控配置示例
+# 复制成 tickers.yaml，按需增减 ticker
+# ---
+# 字段说明：
+#   name            (必填) 显示名称
+#   keywords        (必填) 推特/新闻搜索词列表，每个独立查询，结果合并去重
+#                          注意：6551 API 单关键词最多返回 20 条，关键词越多覆盖越全但 quota 消耗越大
+#   signal_pattern  (必填) 精准过滤正则。"Binance Life" 这种关键词会混入 "Life is good" 等噪音，
+#                          必须用更严格的正则二次过滤
+#   binance_symbol  (可选) 币安期货 symbol。中文 ticker 直接写中文（脚本会自动 URL encode）
+#                          没有期货合约的可不填，会自动 fallback 到现货
+#   contract        (可选) 合约地址，仅作为元数据记录
+#   topic_buckets   (可选) 自定义话题分类正则，按顺序匹配第一个命中的桶
+#                          没匹配到的进"其他"桶。"其他"占比 > 60% 是衰退期信号
+
+- name: 币安人生
+  binance_symbol: 币安人生USDT
+  contract: "0x924fa68a0fc644485b8df8abfa0a41c2e7744444"
+  keywords:
+    - 币安人生
+    - $BLife
+    - $BLIFE
+    - BinanceLife
+  signal_pattern: '(币安人生|BinanceLife|\$BLIFE|\$BLife|\$Blife|币安生活|binancelife)'
+  topic_buckets:
+    "CZ自传/读书笔记":  '读书笔记|自传|memoir|CZ.*书|Freedom of Money'
+    "衍生meme/分流":    '病毒人生|战壕人生|GIGGLE|\$PP|\$VIRUS'
+    "平台/团队批评":     'four|皇亲国戚|垃圾拉盘|拉盘转移'
+    "价格/交易讨论":     '\$|入场|止损|盈利|profit|long|short|trade|EMA|entry|TP'
+
+# ---- 其他热门 meme 示例（按需启用）----
+
+- name: GIGGLE
+  binance_symbol: GIGGLEUSDT
+  keywords:
+    - $GIGGLE
+    - GIGGLE Academy
+  signal_pattern: '(\$GIGGLE|GIGGLE\s*Academy|giggle\.fund)'
+  topic_buckets:
+    "CZ/慈善叙事": 'CZ|charity|慈善|education|教育'
+    "价格/交易":    '\$|entry|long|short|trade|TP|SL'
+
+- name: BNB
+  binance_symbol: BNBUSDT
+  keywords:
+    - $BNB
+    - BNB Chain
+    - BNBChain
+  signal_pattern: '(\$BNB|BNB\s*Chain|BNBChain|BNB price)'
+  topic_buckets:
+    "生态项目":     'meme|ecosystem|生态|MEME|four\.meme'
+    "技术/升级":    'upgrade|hard fork|opBNB|升级'
+    "价格/交易":    '\$|target|entry|TP|SL|breakout'
+
+# 添加你自己关心的 ticker：
+# - name: XXX
+#   binance_symbol: XXXUSDT
+#   keywords: ["XXX", "$XXX"]
+#   signal_pattern: '(\$XXX|XXX代币)'

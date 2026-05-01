@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.crypto-social-radar</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>{{SKILL_DIR}}/scripts/run_daily.sh</string>
+    </array>
+
+    <!-- 每天 10:00 触发 -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>10</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- 如果触发时机器是睡眠/关机，唤醒后会补跑（这是 launchd 比 cron 强的地方）-->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- 失败不无限重启 -->
+    <key>KeepAlive</key>
+    <false/>
+
+    <!-- 工作目录 -->
+    <key>WorkingDirectory</key>
+    <string>{{SKILL_DIR}}</string>
+
+    <!-- launchd 默认 PATH 很短，补一些 -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LANG</key>
+        <string>zh_CN.UTF-8</string>
+    </dict>
+
+    <!-- 后备 stdout/stderr 日志（wrapper 自己也写日志，但有这个更保险）-->
+    <key>StandardOutPath</key>
+    <string>{{HOME}}/Library/Logs/crypto-social-radar/launchd.out</string>
+    <key>StandardErrorPath</key>
+    <string>{{HOME}}/Library/Logs/crypto-social-radar/launchd.err</string>
+
+    <!-- 网络任务，给 5 分钟超时 -->
+    <key>ExitTimeOut</key>
+    <integer>300</integer>
+</dict>
+</plist>

@@ -1,0 +1,35 @@
+# 用户的真实监控配置（含个人 ticker 选择，不应共享）
+tickers.yaml
+
+# 真实运行的报告输出（含真实推文，可能含敏感讨论）
+reports/
+
+# 任何 env / 凭据文件
+.env
+.env.*
+*.env
+*.secret
+*credentials*
+*token*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# 临时文件
+*.tmp
+*.bak
+*.log

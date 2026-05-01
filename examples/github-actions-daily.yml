@@ -1,0 +1,64 @@
+# GitHub Actions: 每天 UTC+8 0:30 自动跑社交雷达，推到飞书群
+#
+# 使用方法：
+# 1. fork / 复制本 skill 到一个独立 GitHub 仓库（或者把 skill 整体当作 monorepo 一部分）
+# 2. 复制本文件到 .github/workflows/crypto-social-radar.yml
+# 3. 在 repo Settings → Secrets and variables → Actions 配置：
+#       OPENNEWS_TOKEN   - 6551 API token
+#       FEISHU_WEBHOOK   - 飞书国内版自定义机器人 webhook URL
+#       FEISHU_SECRET    - (可选) 机器人签名校验密钥
+# 4. 把 examples/tickers.example.yaml 复制成 tickers.yaml 并改成你想监控的 ticker 列表
+# 5. push 后即生效，也可以在 Actions 页面手动 trigger 测试
+
+name: Crypto Social Radar Daily
+
+on:
+  schedule:
+    # GitHub Actions cron 用 UTC, 0:30 UTC+8 = 16:30 UTC（前一天）
+    - cron: "30 16 * * *"
+  workflow_dispatch: {}  # 支持手动触发
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install pyyaml
+
+      - name: Run radar (push to Feishu)
+        env:
+          OPENNEWS_TOKEN: ${{ secrets.OPENNEWS_TOKEN }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SECRET: ${{ secrets.FEISHU_SECRET }}
+        run: |
+          python scripts/radar.py \
+            --config tickers.yaml \
+            --output reports/ \
+            --days 14
+
+      - name: Commit reports back (optional, 留作历史归档)
+        if: always()
+        run: |
+          if [ -d reports ] && [ "$(ls -A reports)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add reports/
+            git diff --cached --quiet || git commit -m "chore: daily radar $(date -u +%Y-%m-%d)"
+            git push || true
+          fi
+
+      - name: Upload reports as artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-reports-${{ github.run_id }}
+          path: reports/
+          retention-days: 30

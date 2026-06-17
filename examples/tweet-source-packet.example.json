@@ -1,0 +1,40 @@
+{
+  "tweets": [
+    {
+      "ticker": "GIGGLE",
+      "id": "2030000000000000001",
+      "createdAt": "2026-06-15T09:30:00Z",
+      "text": "GIGGLE Academy 社区讨论继续升温，多个 KOL 正在复盘公益叙事和价格波动。",
+      "author": "demo_researcher",
+      "followers": 18200,
+      "views": 24100,
+      "likes": 230,
+      "language": "zh",
+      "url": "https://x.com/demo_researcher/status/2030000000000000001"
+    },
+    {
+      "ticker": "GIGGLE",
+      "id": "2030000000000000002",
+      "createdAt": "2026-06-15T11:45:00Z",
+      "text": "$GIGGLE 交易讨论增加，但需要对比成交额和新闻覆盖，不能只看推文数量。",
+      "author": "demo_trader",
+      "followers": 9600,
+      "views": 8700,
+      "likes": 86,
+      "language": "zh",
+      "url": "https://x.com/demo_trader/status/2030000000000000002"
+    },
+    {
+      "ticker": "BNB",
+      "id": "2030000000000000003",
+      "createdAt": "2026-06-15T13:10:00Z",
+      "text": "$BNB Chain ecosystem projects are getting more mentions before the next weekly recap.",
+      "author": "demo_builder",
+      "followers": 31200,
+      "views": 19400,
+      "likes": 144,
+      "language": "en",
+      "url": "https://x.com/demo_builder/status/2030000000000000003"
+    }
+  ]
+}

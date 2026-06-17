@@ -126,9 +126,37 @@ python scripts/radar.py --ticker 币安人生 --output report.md
 # 跑配置文件里所有 ticker
 python scripts/radar.py --config tickers.yaml --output reports/
 
+# 合并已审核的本地 X/Twitter 来源包
+python scripts/radar.py --config tickers.yaml --output reports/ \
+  --tweet-source-packet examples/tweet-source-packet.example.json
+
 # 跑完直接推飞书
 python scripts/radar.py --config tickers.yaml \
   --feishu-webhook "https://open.feishu.cn/open-apis/bot/v2/hook/xxx"
+```
+
+## 可选 X/Twitter 来源包
+
+当你已经用其他工具收集并审核了公开 X/Twitter 推文，可以把它们保存成 JSON 来源包，再通过 `--tweet-source-packet` 注入雷达聚合。脚本仍会按当前 ticker 的 `signal_pattern` 过滤噪音，并继续负责话题分类、热度趋势、价格和新闻对照。
+
+来源包格式：
+
+```json
+{
+  "tweets": [
+    {
+      "ticker": "GIGGLE",
+      "id": "2030000000000000001",
+      "createdAt": "2026-06-15T09:30:00Z",
+      "text": "GIGGLE Academy 社区讨论继续升温...",
+      "author": "demo_researcher",
+      "followers": 18200,
+      "views": 24100,
+      "likes": 230,
+      "language": "zh"
+    }
+  ]
+}
 ```
 
 ### 在 Cursor / Claude Code 中触发

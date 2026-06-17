@@ -5,6 +5,7 @@ usage:
     python radar.py --config tickers.yaml --output reports/
     python radar.py --ticker 币安人生 --keywords 币安人生,$BLife --signal "币安人生|\\$BLife"
     python radar.py --config tickers.yaml --feishu-webhook https://...
+    python radar.py --config tickers.yaml --tweet-source-packet examples/tweet-source-packet.example.json
 """
 from __future__ import annotations
 
@@ -108,7 +109,10 @@ def fetch_klines(symbol: str, days: int = 30) -> list[list]:
 
 def parse_tweet_dt(s: str) -> datetime:
     # "Wed Feb 18 13:40:00 +0000 2026"
-    return datetime.strptime(s, "%a %b %d %H:%M:%S %z %Y")
+    try:
+        return datetime.strptime(s, "%a %b %d %H:%M:%S %z %Y")
+    except ValueError:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
 def parse_news_dt(s: str) -> datetime | None:
@@ -146,13 +150,82 @@ class DayMetric:
     volume_usdt: float = 0
 
 
-def aggregate(cfg: TickerConfig, token: str, days: int = 14) -> tuple[list[DayMetric], list[dict], list[dict]]:
+def _as_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def normalize_source_tweet(item: dict) -> dict | None:
+    """Map a local source-packet tweet into the fields used by the radar."""
+    text = str(item.get("text") or item.get("content") or "").strip()
+    if not text:
+        return None
+
+    created_at = str(
+        item.get("createdAt") or item.get("created_at") or item.get("timestamp") or ""
+    ).strip()
+    if not created_at:
+        return None
+
+    identifier = str(
+        item.get("id") or item.get("tweetId") or item.get("tweet_id") or item.get("url") or text[:80]
+    )
+    return {
+        "id": identifier,
+        "createdAt": created_at,
+        "text": text,
+        "language": item.get("language") or item.get("lang") or "",
+        "userScreenName": item.get("userScreenName")
+        or item.get("author")
+        or item.get("username")
+        or "source-packet",
+        "userFollowers": _as_int(item.get("userFollowers") or item.get("followers") or item.get("authorFollowers")),
+        "viewCount": _as_int(item.get("viewCount") or item.get("views") or item.get("impressions")),
+        "favoriteCount": _as_int(item.get("favoriteCount") or item.get("likes") or item.get("favorites")),
+        "_sourceTicker": str(item.get("ticker") or item.get("name") or "").strip(),
+    }
+
+
+def load_tweet_source_packet(path: str | None) -> list[dict]:
+    if not path:
+        return []
+
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(raw, list):
+        items = raw
+    elif isinstance(raw, dict) and isinstance(raw.get("tweets"), list):
+        items = raw["tweets"]
+    else:
+        raise SystemExit("tweet source packet must be a JSON list or an object with a tweets array")
+
+    tweets = []
+    for item in items:
+        if isinstance(item, dict):
+            normalized = normalize_source_tweet(item)
+            if normalized:
+                tweets.append(normalized)
+    return tweets
+
+
+def aggregate(
+    cfg: TickerConfig,
+    token: str,
+    days: int = 14,
+    source_tweets: list[dict] | None = None,
+) -> tuple[list[DayMetric], list[dict], list[dict]]:
     """返回：日度指标列表（按时间正序）、过滤后的所有推文、所有新闻。"""
     # 1. 推特：每个关键词并发拉，去重
     raw_tweets: dict[str, dict] = {}
     for kw in cfg.keywords:
         for t in fetch_tweets(token, kw):
             raw_tweets[t["id"]] = t
+    for t in source_tweets or []:
+        source_ticker = t.get("_sourceTicker")
+        if source_ticker and source_ticker != cfg.name:
+            continue
+        raw_tweets[t["id"]] = t
 
     # 精准过滤
     sig = re.compile(cfg.signal_pattern, re.IGNORECASE)
@@ -530,6 +603,7 @@ def main() -> int:
     p.add_argument("--binance-symbol", default="", help="期货 symbol，例 BTCUSDT 或 币安人生USDT")
     p.add_argument("--days", type=int, default=14, help="回看天数（默认14）")
     p.add_argument("--output", help="输出目录（多 ticker）或文件（单 ticker），不传则 stdout")
+    p.add_argument("--tweet-source-packet", help="可选 JSON 文件：补充已审核的 X/Twitter 推文来源包")
     p.add_argument("--feishu-webhook", help="飞书国内版自定义机器人 webhook URL")
     p.add_argument("--feishu-secret", help="飞书机器人签名校验密钥")
     args = p.parse_args()
@@ -564,10 +638,13 @@ def main() -> int:
 
     webhook = args.feishu_webhook or os.environ.get("FEISHU_WEBHOOK")
     secret = args.feishu_secret or os.environ.get("FEISHU_SECRET")
+    source_tweets = load_tweet_source_packet(
+        args.tweet_source_packet or os.environ.get("TWEET_SOURCE_PACKET")
+    )
 
     for cfg in configs:
         print(f"=== 处理 {cfg.name} ===", file=sys.stderr)
-        metrics, tweets, news = aggregate(cfg, token, days=args.days)
+        metrics, tweets, news = aggregate(cfg, token, days=args.days, source_tweets=source_tweets)
         report = render_report(cfg, metrics, tweets, news)
 
         if out_dir:

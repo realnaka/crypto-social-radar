@@ -181,7 +181,32 @@ python3 scripts/radar.py --config tickers.yaml --output reports/ --days 14 \
   --feishu-webhook "https://open.feishu.cn/open-apis/bot/v2/hook/xxx"
 ```
 
-### 选项 D · 在 Cursor / Claude Code 里直接对话
+### 选项 D · 导入本地 X/Twitter 来源包
+
+如果你已经有一批人工审核过的公开 X/Twitter 推文，可以把它们保存成 JSON 来源包，再和常规查询结果一起进入雷达聚合。
+
+```bash
+python3 scripts/radar.py --config tickers.yaml --output reports/ \
+  --tweet-source-packet examples/tweet-source-packet.example.json
+```
+
+来源包支持 `tweets` 数组，每条推文可以包含：
+
+| 字段 | 说明 |
+|---|---|
+| `ticker` | 可选。只注入同名 ticker，例如 `GIGGLE` 或 `BNB` |
+| `id` / `tweetId` / `url` | 去重 ID |
+| `createdAt` / `timestamp` | ISO 时间或 Twitter API 时间字符串 |
+| `text` / `content` | 推文正文 |
+| `author` / `username` | 作者显示名 |
+| `followers` / `views` / `likes` | 可见指标 |
+| `language` | 可选语言标记，例如 `zh` |
+
+示例见 [`examples/tweet-source-packet.example.json`](examples/tweet-source-packet.example.json)。
+
+你也可以先用其他工具收集、审核公开 X/Twitter 证据，再导出成上面的来源包。Crypto Social Radar 仍负责信号过滤、话题分类、价格和新闻对照、报告生成和推送。
+
+### 选项 E · 在 Cursor / Claude Code 里直接对话
 
 ```
 你："帮我跑下今日的代币社交雷达"
@@ -226,7 +251,7 @@ Skill 元数据让 AI 自动识别意图并触发。
                               artifact 归档
 ```
 
-零额外依赖（除了 `pyyaml`），核心 ~600 行 Python，stdlib only。
+零额外依赖（除了 `pyyaml`），核心 ~650 行 Python，stdlib only。
 
 ---
 
@@ -295,12 +320,13 @@ crypto-social-radar/
 ├── README.md                             # 你正在看
 ├── LICENSE                               # MIT
 ├── scripts/
-│   ├── radar.py                          # 主脚本，~600 行 stdlib only
+│   ├── radar.py                          # 主脚本，~650 行 stdlib only
 │   ├── run_daily.sh                      # launchd wrapper：加载 env、跑 radar、写日志
 │   ├── install_launchd.sh                # 一键安装 macOS 定时任务
 │   └── uninstall_launchd.sh              # 一键卸载
 └── examples/
     ├── tickers.example.yaml              # 4 个示例 ticker（币安人生 / GIGGLE / 龙虾 / EDGE）
+    ├── tweet-source-packet.example.json  # 可选本地 X/Twitter 推文来源包
     ├── launchd.plist.template            # macOS LaunchAgent 模板
     └── github-actions-daily.yml          # GitHub Actions 工作流模板
 ```
